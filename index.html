@@ -17,7 +17,7 @@
     .actions{margin-top:26px}button{border:0;border-radius:12px;padding:13px 22px;color:#10131b;background:var(--accent);font:inherit;font-size:14px;font-weight:bold;cursor:pointer;transition:background .2s,transform .2s}
     button:hover{background:#a6b2ff;transform:translateY(-1px)}button:disabled{opacity:.6;cursor:wait;transform:none}
     button:focus-visible,textarea:focus-visible{outline:3px solid rgba(139,156,255,.45);outline-offset:3px}
-    .reply-box{display:none;margin-top:18px;padding-top:20px;border-top:1px solid var(--border)}.reply-box.open{display:block}
+    .reply-box{display:none;margin-top:18px;padding-top:20px;border-top:1px solid var(--border)}.reply-box.open{display:block}.reply-box iframe{display:block;width:100%;max-width:100%;border:0;border-radius:10px;background:#fff}
     label{display:block;margin-bottom:10px;font-size:14px;font-weight:bold}
     textarea{display:block;width:100%;min-height:150px;resize:vertical;padding:14px;border:1px solid var(--border);border-radius:12px;color:var(--text);background:var(--soft);font:inherit;font-size:14px;line-height:1.9}
     .submit-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px}.hint{color:var(--muted);font-size:11px;line-height:1.8}
@@ -44,73 +44,32 @@
         <p class="caption">لطف کن بهم و تا اخرشو ببین هرجور شده وسطش نرو. <br> دوست داشتم این هارو حضوری بهت بگم و راجبش باهات حرف بزنم ولی فرصت نشد متاسفانه. <br> ممنون بابت وقتی که گذاشتی</p>
         <div class="actions">
           <button type="button" id="toggleReply" aria-expanded="false" aria-controls="replyBox">پاسخ دادن</button>
-          <form class="reply-box" id="replyBox">
-            <label for="answer">پاسخت رو اینجا بنویس</label>
-            <textarea id="answer" name="answer" maxlength="5000" placeholder="هر چیزی که دوست داری بنویس..." required></textarea>
-            <div class="submit-row">
-              <span class="hint">پاسخت پس از ارسال برای صاحب صفحه ذخیره می‌شود.</span>
-              <button type="submit" id="submitButton">ارسال پاسخ</button>
-            </div>
-          </form>
+          <div class="reply-box" id="replyBox">
+            <iframe
+              src="https://docs.google.com/forms/d/e/1FAIpQLScvut_H4ofnBaMdAWCsPPvJfyCT4UhdzCrPeqQCty0brHLZyQ/viewform?embedded=true"
+              title="فرم پاسخ به ویدئو"
+              width="100%"
+              height="650"
+              frameborder="0"
+              marginheight="0"
+              marginwidth="0"
+              loading="lazy">
+              درحال بارگذاری…
+            </iframe>
+          </div>
         </div>
       </div>
     </section>
-    <p class="footer">پاسخ شما فقط برای صاحب این صفحه در مخزن خصوصی ذخیره می‌شود.</p>
+    <p class="footer">پاسخ شما از طریق Google Forms ثبت می‌شود.</p>
   </main>
   <script>
-    // آدرس Worker را پس از Deploy اینجا قرار بده.
-    const API_URL = "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev";
-
     const toggleButton = document.getElementById("toggleReply");
     const replyBox = document.getElementById("replyBox");
-    const answerField = document.getElementById("answer");
-    const submitButton = document.getElementById("submitButton");
-    const notice = document.getElementById("notice");
-
-    function showNotice(message, type) {
-      notice.textContent = message;
-      notice.className = "notice show " + type;
-    }
 
     toggleButton.addEventListener("click", () => {
       const open = replyBox.classList.toggle("open");
       toggleButton.setAttribute("aria-expanded", String(open));
       toggleButton.textContent = open ? "بستن بخش پاسخ" : "پاسخ دادن";
-      if (open) answerField.focus();
-    });
-
-    replyBox.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const answer = answerField.value.trim();
-      if (!answer) {
-        showNotice("لطفاً پاسخ خودت را بنویس.", "error");
-        return;
-      }
-      if (API_URL.includes("YOUR-WORKER")) {
-        showNotice("آدرس Backend هنوز در فایل سایت تنظیم نشده است.", "error");
-        return;
-      }
-
-      submitButton.disabled = true;
-      submitButton.textContent = "در حال ارسال...";
-      notice.className = "notice";
-
-      try {
-        const response = await fetch(API_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ answer })
-        });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error || "ارسال پاسخ ناموفق بود.");
-        answerField.value = "";
-        showNotice("پاسخت با موفقیت ثبت شد. ممنونم.", "success");
-      } catch (error) {
-        showNotice(error.message || "خطا در ارتباط با سرور. دوباره تلاش کن.", "error");
-      } finally {
-        submitButton.disabled = false;
-        submitButton.textContent = "ارسال پاسخ";
-      }
     });
   </script>
 </body>
