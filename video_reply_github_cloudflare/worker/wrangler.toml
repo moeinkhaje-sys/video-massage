@@ -1,0 +1,10 @@
+name = "video-reply-api"
+main = "index.js"
+compatibility_date = "2026-12-03"
+
+[vars]
+# آدرس دقیق GitHub Pages را اینجا قرار بده، بدون اسلش انتهایی
+ALLOWED_ORIGIN = "https://YOUR-USERNAME.github.io"
+GITHUB_OWNER = "YOUR-GITHUB-USERNAME"
+GITHUB_REPO = "YOUR-PRIVATE-ANSWERS-REPO"
+GITHUB_BRANCH = "main"

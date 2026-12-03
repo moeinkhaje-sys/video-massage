@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <title>یک ویدئو برای تو</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10131b;--panel:#191e2a;--soft:#202737;--text:#f3f5fa;--muted:#a7afc0;--accent:#8b9cff;--border:rgba(255,255,255,.09)}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;padding:36px 16px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0%,rgba(108,126,255,.14),transparent 55%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+    .page{width:min(100%,760px)}.topline{margin:0 0 18px;color:var(--muted);font-size:13px;text-align:center}
+    .card{overflow:hidden;background:rgba(25,30,42,.94);border:1px solid var(--border);border-radius:22px;box-shadow:0 24px 80px rgba(0,0,0,.32)}
+    .video-wrap{background:#080a0f}video{display:block;width:100%;max-height:70vh;aspect-ratio:16/9;object-fit:contain;background:#080a0f}
+    .content{padding:clamp(20px,5vw,34px)}.eyebrow{margin:0 0 12px;color:var(--accent);font-size:12px;font-weight:bold}
+    .caption{margin:0;color:var(--text);font-size:16px;line-height:2.1;white-space:pre-wrap;overflow-wrap:anywhere}
+    .actions{margin-top:26px}button{border:0;border-radius:12px;padding:13px 22px;color:#10131b;background:var(--accent);font:inherit;font-size:14px;font-weight:bold;cursor:pointer;transition:background .2s,transform .2s}
+    button:hover{background:#a6b2ff;transform:translateY(-1px)}button:disabled{opacity:.6;cursor:wait;transform:none}
+    button:focus-visible,textarea:focus-visible{outline:3px solid rgba(139,156,255,.45);outline-offset:3px}
+    .reply-box{display:none;margin-top:18px;padding-top:20px;border-top:1px solid var(--border)}.reply-box.open{display:block}
+    label{display:block;margin-bottom:10px;font-size:14px;font-weight:bold}
+    textarea{display:block;width:100%;min-height:150px;resize:vertical;padding:14px;border:1px solid var(--border);border-radius:12px;color:var(--text);background:var(--soft);font:inherit;font-size:14px;line-height:1.9}
+    .submit-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:13px}.hint{color:var(--muted);font-size:11px;line-height:1.8}
+    .notice{display:none;margin:0 0 18px;padding:12px 15px;border-radius:12px;font-size:13px;line-height:1.8}.notice.show{display:block}
+    .success{color:#baf2d0;background:rgba(46,160,99,.13);border:1px solid rgba(46,160,99,.25)}
+    .error{color:#ffc4c4;background:rgba(220,70,70,.12);border:1px solid rgba(220,70,70,.25)}
+    .footer{margin-top:18px;color:#737d90;text-align:center;font-size:11px}
+    @media(max-width:520px){body{padding:18px 10px}.card{border-radius:16px}.submit-row{align-items:stretch;flex-direction:column}.submit-row button{width:100%}}
+  </style>
+</head>
+<body>
+  <main class="page">
+    <p class="topline">یک ویدئو برای تو</p>
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+    <section class="card">
+      <div class="video-wrap">
+        <video controls playsinline preload="metadata">
+          <source src="media/video.mp4" type="video/mp4">
+          مرورگر شما از پخش ویدئو پشتیبانی نمی‌کند.
+        </video>
+      </div>
+      <div class="content">
+        <p class="eyebrow">پیامی برای تو</p>
+        <p class="caption">اینجا کپشن و توضیحات ویدئو را بنویسید.</p>
+        <div class="actions">
+          <button type="button" id="toggleReply" aria-expanded="false" aria-controls="replyBox">پاسخ دادن</button>
+          <form class="reply-box" id="replyBox">
+            <label for="answer">پاسخت رو اینجا بنویس</label>
+            <textarea id="answer" name="answer" maxlength="5000" placeholder="هر چیزی که دوست داری بنویس..." required></textarea>
+            <div class="submit-row">
+              <span class="hint">پاسخت پس از ارسال برای صاحب صفحه ذخیره می‌شود.</span>
+              <button type="submit" id="submitButton">ارسال پاسخ</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+    <p class="footer">پاسخ شما فقط برای صاحب این صفحه در مخزن خصوصی ذخیره می‌شود.</p>
+  </main>
+  <script>
+    // آدرس Worker را پس از Deploy اینجا قرار بده.
+    const API_URL = "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev";
+
+    const toggleButton = document.getElementById("toggleReply");
+    const replyBox = document.getElementById("replyBox");
+    const answerField = document.getElementById("answer");
+    const submitButton = document.getElementById("submitButton");
+    const notice = document.getElementById("notice");
+
+    function showNotice(message, type) {
+      notice.textContent = message;
+      notice.className = "notice show " + type;
+    }
+
+    toggleButton.addEventListener("click", () => {
+      const open = replyBox.classList.toggle("open");
+      toggleButton.setAttribute("aria-expanded", String(open));
+      toggleButton.textContent = open ? "بستن بخش پاسخ" : "پاسخ دادن";
+      if (open) answerField.focus();
+    });
+
+    replyBox.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const answer = answerField.value.trim();
+      if (!answer) {
+        showNotice("لطفاً پاسخ خودت را بنویس.", "error");
+        return;
+      }
+      if (API_URL.includes("YOUR-WORKER")) {
+        showNotice("آدرس Backend هنوز در فایل سایت تنظیم نشده است.", "error");
+        return;
+      }
+
+      submitButton.disabled = true;
+      submitButton.textContent = "در حال ارسال...";
+      notice.className = "notice";
+
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ answer })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || "ارسال پاسخ ناموفق بود.");
+        answerField.value = "";
+        showNotice("پاسخت با موفقیت ثبت شد. ممنونم.", "success");
+      } catch (error) {
+        showNotice(error.message || "خطا در ارتباط با سرور. دوباره تلاش کن.", "error");
+      } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "ارسال پاسخ";
+      }
+    });
+  </script>
+</body>
+</html>
